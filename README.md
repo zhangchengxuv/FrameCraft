@@ -29,15 +29,19 @@
 - **摄影图库风**：500px / 图虫版权标、视觉中国 / 图库防盗框、国家地理黄框标、马格南纪实档案
 - **艺术署名风**：手写花体签名（中英自适应）、中式朱砂闲章（阴/阳文）、东方竖排题款 + 朱砂小印、圆形摄影印戳、胶片日期红戳、极简画册角标、自定义透明 PNG/SVG 签名上传
 
-## 快速启动
+## 下载与快速启动
 
-- **Windows 一键启动**：双击项目根目录的 `start.bat`，将自动启动并在浏览器打开 `http://localhost:5178`
-- **命令行启动**：
+### 方式一：下载桌面客户端（推荐，无需 Node.js 环境）
+前往 [GitHub Releases](https://github.com/zhangchengxuv/FrameCraft/releases) 下载 Windows 独立应用：
+- **绿色便携版 (`FrameCraft-*-Portable.exe`)**：单文件免安装，双击即用。
+- **标准安装版 (`FrameCraft-*-Setup.exe`)**：支持自定义安装路径，自动创建桌面快捷方式。
+
+### 方式二：源码本地开发 / 自行打包
+- **Windows 一键网页启动**：双击项目根目录的 `start.bat`，自动打开 `http://localhost:5178`
+- **命令行开发与打包**：
   ```bash
   npm install
-  npm run dev
-  ```
-- **生产构建**：
-  ```bash
-  npm run build
+  npm run dev        # 本地开发预览
+  npm run build      # 构建网页产物
+  npm run dist:win   # 本地打包 Windows 安装版 + 便携版 (.exe)
   ```

@@ -1,0 +1,52 @@
+name: Build & Release FrameCraft Desktop App
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows Desktop App (.exe)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web bundle & Windows packages (Installer + Portable)
+        run: npm run dist:win
+
+      - name: Upload Windows Release Assets
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          generate_release_notes: true
+          name: FrameCraft ${{ github.ref_name }}
+          body: |
+            ## FrameCraft ${{ github.ref_name }} · 摄影边框 & 艺术水印双工作室
+
+            ### 下载说明
+            - **便携版 (`FrameCraft-*-Portable.exe`)**：绿色单文件，双击即用，无需安装。
+            - **安装版 (`FrameCraft-*-Setup.exe`)**：标准 Windows 安装包，自动创建桌面与开始菜单快捷方式。
+
+            ### 核心特性
+            - **双工作室独立架构**：顶栏一键切换「艺术边框」与「艺术水印」，支持纯水印（100% 保持原图尺寸）或边框+水印叠加。
+            - **22 套精选艺术边框 × 16 种结构**：含蔡司人文、尼康工坊、画廊实框、液态玻璃、色彩色卡、画报杂志、东方竖卷、旅行邮票、相机取景器、国家地理金框、暗房胶片、画内浮标等。
+            - **15 种手机大厂 / 摄影图库 / 艺术水印**：支持 Shot on、XMAGE、哈苏/徕卡色条、实况毛玻璃胶囊、500px/图虫、视觉中国防盗网、国家地理黄框、马格南档案、手写花体、中式朱砂闲章、东方竖排题款、胶片日期红戳等，智能局部反色。
+            - **官方原色矢量 Logo 库**：内置 16 枚官方矢量 SVG（尼康全系、ZEISS 蓝标/T*、vivo | ZEISS、徕卡、索尼、佳能、富士、哈苏、理光、Apple），100% 本地离线全分辨率无损处理。
+          files: |
+            release/FrameCraft-*-Setup.exe
+            release/FrameCraft-*-Portable.exe

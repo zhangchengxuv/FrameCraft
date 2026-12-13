@@ -11,7 +11,7 @@ import {
   Type,
   Upload,
 } from 'lucide-react';
-import { LOGO_CATALOG } from '../data/logos';
+import { getLogoPreviewUrl, LOGO_CATALOG } from '../data/logos';
 import { GENRE_PRESETS } from '../data/presets';
 import type {
   BackgroundMode,
@@ -837,9 +837,9 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       }`}
                     >
                       <div className="h-7 w-full rounded-md bg-[#f4f4f6] flex items-center justify-center px-1.5 py-1 mb-1.5 overflow-hidden">
-                        {logo.file && (
+                        {getLogoPreviewUrl(logo) && (
                           <img
-                            src={logo.file}
+                            src={getLogoPreviewUrl(logo)!}
                             alt={logo.label}
                             className="max-h-full max-w-full object-contain"
                           />
@@ -878,10 +878,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                             : 'border-white/8 bg-white/[0.02] text-zinc-400 hover:text-zinc-200 hover:border-white/20'
                         }`}
                       >
-                        {logo.file ? (
+                        {getLogoPreviewUrl(logo) ? (
                           <div className="h-5 w-full rounded bg-[#f4f4f6] flex items-center justify-center px-1.5 py-0.5 mb-1 overflow-hidden">
                             <img
-                              src={logo.file}
+                              src={getLogoPreviewUrl(logo)!}
                               alt={logo.label}
                               className="max-h-full max-w-full object-contain"
                             />
