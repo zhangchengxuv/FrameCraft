@@ -11,8 +11,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --port 5178",
     "electron": "electron .",
-    "dist:win": "npm run build && electron-builder --win --x64",
-    "dist:dir": "npm run build && electron-builder --win --dir"
+    "dist:win": "npm run build && electron-builder --win --x64 --publish never",
+    "dist:dir": "npm run build && electron-builder --win --dir --publish never"
   },
   "build": {
     "appId": "com.chenxz.framecraft",
