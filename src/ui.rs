@@ -585,7 +585,7 @@ impl eframe::App for FrameCraftApp {
 
         // ================= 右侧专业控制面板 =================
         egui::SidePanel::right("inspector")
-            .exact_width(344.0)
+            .exact_width(356.0)
             .resizable(false)
             .frame(
                 Frame::new()
@@ -746,14 +746,18 @@ impl FrameCraftApp {
         ui.separator();
         ui.add_space(8.0);
 
-        ScrollArea::vertical().id_salt("frame_scroll").show(ui, |ui| {
-            match self.frame_tab {
-                FrameTab::Style => self.ui_frame_style_tab(ui, &eff),
-                FrameTab::Layout => self.ui_frame_layout_tab(ui, &eff),
-                FrameTab::Logo => self.ui_frame_logo_tab(ui, &eff),
-                FrameTab::Exif => self.ui_frame_exif_tab(ui, &eff),
-            }
-        });
+        ScrollArea::vertical()
+            .id_salt("frame_scroll")
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                ui.set_max_width((ui.available_width() - 6.0).max(200.0));
+                match self.frame_tab {
+                    FrameTab::Style => self.ui_frame_style_tab(ui, &eff),
+                    FrameTab::Layout => self.ui_frame_layout_tab(ui, &eff),
+                    FrameTab::Logo => self.ui_frame_logo_tab(ui, &eff),
+                    FrameTab::Exif => self.ui_frame_exif_tab(ui, &eff),
+                }
+            });
     }
 
     fn ui_frame_style_tab(&mut self, ui: &mut egui::Ui, eff: &FrameSettings) {
@@ -801,34 +805,46 @@ impl FrameCraftApp {
         });
         ui.add_space(8.0);
 
-        // 22 套边框模板 2 列网格
+        // 22 套边框模板 2 列网格（使用 columns 确保卡片纵向排版且严格不越界）
         let presets = all_border_presets();
         let filtered: Vec<_> = presets
             .into_iter()
             .filter(|p| self.preset_group == PresetGroup::All || p.group == self.preset_group)
             .collect();
 
-        let col_w = (ui.available_width() - 8.0) * 0.5;
         for pair in filtered.chunks(2) {
-            ui.horizontal(|ui| {
-                for p in pair {
+            ui.columns(2, |cols| {
+                for (ci, p) in pair.iter().enumerate() {
                     let active = eff.preset_id == p.id && eff.frame_enabled;
                     let resp = Frame::new()
                         .fill(if active { BG_ACTIVE } else { BG_CARD })
                         .stroke(Stroke::new(1.0_f32, if active { ACCENT_LINE } else { BORDER_SUBTLE }))
                         .corner_radius(CornerRadius::same(4))
                         .inner_margin(Margin::symmetric(8, 7))
-                        .show(ui, |ui| {
-                            ui.set_width(col_w - 18.0);
+                        .show(&mut cols[ci], |ui| {
+                            ui.set_width(ui.available_width());
                             ui.horizontal(|ui| {
-                                for c in p.swatch {
-                                    let (r, _) = ui.allocate_exact_size(Vec2::splat(9.0), Sense::hover());
-                                    ui.painter().circle_filled(r.center(), 4.0, Color32::from_rgb(c[0], c[1], c[2]));
-                                }
+                                ui.add(
+                                    egui::Label::new(RichText::new(p.name).size(12.0).color(TEXT_MAIN))
+                                        .truncate(),
+                                );
+                                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                    ui.spacing_mut().item_spacing.x = 3.0;
+                                    for c in p.swatch.iter().rev() {
+                                        let (r, _) = ui.allocate_exact_size(Vec2::splat(8.0), Sense::hover());
+                                        ui.painter().circle_filled(
+                                            r.center(),
+                                            3.5,
+                                            Color32::from_rgb(c[0], c[1], c[2]),
+                                        );
+                                    }
+                                });
                             });
-                            ui.add_space(3.0);
-                            ui.label(RichText::new(p.name).size(12.0).color(TEXT_MAIN));
-                            ui.label(RichText::new(p.tag).size(10.0).color(TEXT_MUTED));
+                            ui.add_space(2.0);
+                            ui.add(
+                                egui::Label::new(RichText::new(p.tag).size(10.0).color(TEXT_MUTED))
+                                    .truncate(),
+                            );
                         })
                         .response
                         .interact(Sense::click());
@@ -839,7 +855,7 @@ impl FrameCraftApp {
                     }
                 }
             });
-            ui.add_space(4.0);
+            ui.add_space(5.0);
         }
 
         ui.add_space(10.0);
@@ -1052,26 +1068,26 @@ impl FrameCraftApp {
         }
         ui.add_space(6.0);
 
-        // 缩略图网格展示全部官方 Logo
-        let col_w = (ui.available_width() - 12.0) / 3.0;
+        // 缩略图 3 列网格展示全部官方 Logo（纵向卡片防越界）
         let items: Vec<_> = LOGO_LIST.iter().filter(|l| l.id != LogoId::Auto).collect();
         for row in items.chunks(3) {
-            ui.horizontal(|ui| {
-                for info in row {
+            ui.columns(3, |cols| {
+                for (ci, info) in row.iter().enumerate() {
                     let active = eff.logo_id == info.id;
                     let resp = Frame::new()
                         .fill(if active { BG_ACTIVE } else { BG_CARD })
                         .stroke(Stroke::new(1.0_f32, if active { ACCENT_LINE } else { BORDER_SUBTLE }))
                         .corner_radius(CornerRadius::same(4))
                         .inner_margin(Margin::same(5))
-                        .show(ui, |ui| {
-                            ui.set_width(col_w - 12.0);
+                        .show(&mut cols[ci], |ui| {
+                            ui.set_width(ui.available_width());
                             if let Some(tex) = self.logo_thumb_cache.get(&info.id) {
                                 Frame::new()
                                     .fill(Color32::from_rgb(244, 244, 246))
                                     .corner_radius(CornerRadius::same(3))
                                     .inner_margin(Margin::symmetric(4, 3))
                                     .show(ui, |ui| {
+                                        ui.set_width(ui.available_width());
                                         ui.set_height(24.0);
                                         ui.centered_and_justified(|ui| {
                                             let sz = tex.size_vec2();
@@ -1113,7 +1129,7 @@ impl FrameCraftApp {
                     }
                 }
             });
-            ui.add_space(4.0);
+            ui.add_space(5.0);
         }
 
         ui.add_space(6.0);
@@ -1173,7 +1189,7 @@ impl FrameCraftApp {
         });
 
         ui.add_space(6.0);
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new("日期格式").size(11.0).color(TEXT_MUTED));
             for (df, lbl) in [
                 (DateFormat::Dot, "2026.12.14"),
@@ -1334,83 +1350,97 @@ impl FrameCraftApp {
         ui.separator();
         ui.add_space(8.0);
 
-        ScrollArea::vertical().id_salt("wm_scroll").show(ui, |ui| {
-            if self.wm_tab == WmTab::Style {
-                ui.horizontal_wrapped(|ui| {
-                    for (g, lbl) in [
-                        (WmGroup::All, "全部 15"),
-                        (WmGroup::Phone, "手机大厂"),
-                        (WmGroup::Gallery, "摄影图库"),
-                        (WmGroup::Artistic, "艺术署名"),
-                    ] {
-                        if chip_btn(ui, lbl, self.wm_group == g).clicked() {
-                            self.wm_group = g;
-                        }
-                    }
-                });
-                ui.add_space(8.0);
-
-                let items: Vec<_> = WATERMARK_CATALOG
-                    .iter()
-                    .filter(|w| self.wm_group == WmGroup::All || w.group == self.wm_group)
-                    .collect();
-                let col_w = (ui.available_width() - 8.0) * 0.5;
-
-                for pair in items.chunks(2) {
-                    ui.horizontal(|ui| {
-                        for item in pair {
-                            let active = wm.enabled && wm.style == item.style;
-                            let resp = Frame::new()
-                                .fill(if active { BG_ACTIVE } else { BG_CARD })
-                                .stroke(Stroke::new(1.0_f32, if active { ACCENT_LINE } else { BORDER_SUBTLE }))
-                                .corner_radius(CornerRadius::same(4))
-                                .inner_margin(Margin::symmetric(8, 7))
-                                .show(ui, |ui| {
-                                    ui.set_width(col_w - 18.0);
-                                    ui.label(RichText::new(item.label).size(11.5).color(TEXT_MAIN));
-                                    ui.label(RichText::new(item.sub).size(10.0).color(TEXT_MUTED));
-                                })
-                                .response
-                                .interact(Sense::click());
-
-                            if resp.clicked() {
-                                if item.style == WatermarkStyle::CustomImage && wm.custom_image_path.is_none() {
-                                    if let Some(p) = rfd::FileDialog::new()
-                                        .add_filter("透明签名", &["png", "webp"])
-                                        .pick_file()
-                                    {
-                                        self.mutate_settings(|s| {
-                                            s.watermark.enabled = true;
-                                            s.watermark.style = WatermarkStyle::CustomImage;
-                                            s.watermark.custom_image_path = Some(p);
-                                        });
-                                    }
-                                } else {
-                                    let st = item.style;
-                                    let def_pos = item.default_pos;
-                                    self.mutate_settings(|s| {
-                                        s.watermark.enabled = true;
-                                        s.watermark.style = st;
-                                        if s.watermark.pos != WatermarkPos::Tiled {
-                                            s.watermark.pos = def_pos;
-                                        }
-                                        if st == WatermarkStyle::CinnabarSeal
-                                            && !s.watermark.text.chars().any(|c| ('\u{4E00}'..='\u{9FFF}').contains(&c))
-                                        {
-                                            s.watermark.text = "光影印记".to_string();
-                                        } else if st == WatermarkStyle::VerticalPoem
-                                            && !s.watermark.text.chars().any(|c| ('\u{4E00}'..='\u{9FFF}').contains(&c))
-                                        {
-                                            s.watermark.text = "一念光影".to_string();
-                                            s.watermark.subtext = "印".to_string();
-                                        }
-                                    });
-                                }
+        ScrollArea::vertical()
+            .id_salt("wm_scroll")
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                ui.set_max_width((ui.available_width() - 6.0).max(200.0));
+                if self.wm_tab == WmTab::Style {
+                    ui.horizontal_wrapped(|ui| {
+                        for (g, lbl) in [
+                            (WmGroup::All, "全部 15"),
+                            (WmGroup::Phone, "手机大厂"),
+                            (WmGroup::Gallery, "摄影图库"),
+                            (WmGroup::Artistic, "艺术署名"),
+                        ] {
+                            if chip_btn(ui, lbl, self.wm_group == g).clicked() {
+                                self.wm_group = g;
                             }
                         }
                     });
-                    ui.add_space(4.0);
-                }
+                    ui.add_space(8.0);
+
+                    let items: Vec<_> = WATERMARK_CATALOG
+                        .iter()
+                        .filter(|w| self.wm_group == WmGroup::All || w.group == self.wm_group)
+                        .collect();
+
+                    for pair in items.chunks(2) {
+                        ui.columns(2, |cols| {
+                            for (ci, item) in pair.iter().enumerate() {
+                                let active = wm.enabled && wm.style == item.style;
+                                let resp = Frame::new()
+                                    .fill(if active { BG_ACTIVE } else { BG_CARD })
+                                    .stroke(Stroke::new(1.0_f32, if active { ACCENT_LINE } else { BORDER_SUBTLE }))
+                                    .corner_radius(CornerRadius::same(4))
+                                    .inner_margin(Margin::symmetric(8, 7))
+                                    .show(&mut cols[ci], |ui| {
+                                        ui.set_width(ui.available_width());
+                                        ui.add(
+                                            egui::Label::new(
+                                                RichText::new(item.label).size(11.5).color(TEXT_MAIN),
+                                            )
+                                            .truncate(),
+                                        );
+                                        ui.add_space(2.0);
+                                        ui.add(
+                                            egui::Label::new(
+                                                RichText::new(item.sub).size(10.0).color(TEXT_MUTED),
+                                            )
+                                            .truncate(),
+                                        );
+                                    })
+                                    .response
+                                    .interact(Sense::click());
+
+                                if resp.clicked() {
+                                    if item.style == WatermarkStyle::CustomImage && wm.custom_image_path.is_none() {
+                                        if let Some(p) = rfd::FileDialog::new()
+                                            .add_filter("透明签名", &["png", "webp"])
+                                            .pick_file()
+                                        {
+                                            self.mutate_settings(|s| {
+                                                s.watermark.enabled = true;
+                                                s.watermark.style = WatermarkStyle::CustomImage;
+                                                s.watermark.custom_image_path = Some(p);
+                                            });
+                                        }
+                                    } else {
+                                        let st = item.style;
+                                        let def_pos = item.default_pos;
+                                        self.mutate_settings(|s| {
+                                            s.watermark.enabled = true;
+                                            s.watermark.style = st;
+                                            if s.watermark.pos != WatermarkPos::Tiled {
+                                                s.watermark.pos = def_pos;
+                                            }
+                                            if st == WatermarkStyle::CinnabarSeal
+                                                && !s.watermark.text.chars().any(|c| ('\u{4E00}'..='\u{9FFF}').contains(&c))
+                                            {
+                                                s.watermark.text = "光影印记".to_string();
+                                            } else if st == WatermarkStyle::VerticalPoem
+                                                && !s.watermark.text.chars().any(|c| ('\u{4E00}'..='\u{9FFF}').contains(&c))
+                                            {
+                                                s.watermark.text = "一念光影".to_string();
+                                                s.watermark.subtext = "印".to_string();
+                                            }
+                                        });
+                                    }
+                                }
+                            }
+                        });
+                        ui.add_space(5.0);
+                    }
 
                 ui.add_space(10.0);
                 if wm.style == WatermarkStyle::CustomImage {
@@ -1569,28 +1599,36 @@ impl FrameCraftApp {
 
     /// 工作区三：微信朋友圈防压缩导出
     fn ui_wechat_studio(&mut self, ui: &mut egui::Ui) {
-        ScrollArea::vertical().id_salt("wc_scroll").show(ui, |ui| {
-            section_title(ui, "微信朋友圈防压缩策略");
+        ScrollArea::vertical()
+            .id_salt("wc_scroll")
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                ui.set_max_width((ui.available_width() - 6.0).max(200.0));
+                section_title(ui, "微信朋友圈防压缩策略");
 
-            // 简洁客观说明规则
-            Frame::new()
-                .fill(BG_CARD)
-                .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
-                .corner_radius(CornerRadius::same(4))
-                .inner_margin(Margin::same(10))
-                .show(ui, |ui| {
-                    ui.label(
-                        RichText::new(
-                            "微信压缩机制：\n\
-                             • 常规画幅 (<2:1) 强制压至短边 1080px\n\
-                             • 长图 (≥2:1) 放宽至长边 ≤4524px / 短边 ≤2262px\n\
-                             • 文件过大 (>1MB) 或 PNG/广色域会触发粗暴二压\n\n\
-                             防压缩引擎采用 Lanczos3 预缩 + 微量 USM 锐化 + 二分画质控体积 + 标准 sRGB JPEG。",
-                        )
-                        .size(11.0)
-                        .color(TEXT_MUTED),
-                    );
-                });
+                // 简洁客观说明规则
+                Frame::new()
+                    .fill(BG_CARD)
+                    .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+                    .corner_radius(CornerRadius::same(4))
+                    .inner_margin(Margin::same(10))
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(
+                                    "微信压缩机制：\n\
+                                     • 常规画幅 (<2:1) 强制压至短边 1080px\n\
+                                     • 长图 (≥2:1) 放宽至长边 ≤4524px / 短边 ≤2262px\n\
+                                     • 文件过大 (>1MB) 或 PNG/广色域会触发粗暴二压\n\n\
+                                     防压缩引擎采用 Lanczos3 预缩 + 微量 USM 锐化 + 二分画质控体积 + 标准 sRGB JPEG。",
+                                )
+                                .size(11.0)
+                                .color(TEXT_MUTED),
+                            )
+                            .wrap(),
+                        );
+                    });
 
             ui.add_space(10.0);
             let modes = [
@@ -1625,9 +1663,9 @@ impl FrameCraftApp {
                     .inner_margin(Margin::symmetric(10, 8))
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
-                        ui.label(RichText::new(title).size(12.0).color(TEXT_MAIN));
+                        ui.add(egui::Label::new(RichText::new(title).size(12.0).color(TEXT_MAIN)).wrap());
                         ui.add_space(2.0);
-                        ui.label(RichText::new(desc).size(10.5).color(TEXT_MUTED));
+                        ui.add(egui::Label::new(RichText::new(desc).size(10.5).color(TEXT_MUTED)).wrap());
                     })
                     .response
                     .interact(Sense::click());
@@ -1719,16 +1757,19 @@ impl FrameCraftApp {
                             .final_quality
                             .map(|q| format!(" · Q{}", q))
                             .unwrap_or_default();
-                        ui.label(
-                            RichText::new(format!(
-                                "预计体积：{:.1} KB{}  ·  {}",
-                                sum.bytes as f64 / 1024.0,
-                                q_str,
-                                sum.note
-                            ))
-                            .size(11.5)
-                            .monospace()
-                            .color(ACCENT_LINE),
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(format!(
+                                    "预计体积：{:.1} KB{}  ·  {}",
+                                    sum.bytes as f64 / 1024.0,
+                                    q_str,
+                                    sum.note
+                                ))
+                                .size(11.5)
+                                .monospace()
+                                .color(ACCENT_LINE),
+                            )
+                            .wrap(),
                         );
                     });
             }
@@ -1859,9 +1900,11 @@ fn slider_row(
 ) -> bool {
     let mut changed = false;
     ui.horizontal(|ui| {
+        let total_w = ui.available_width();
         ui.allocate_ui(Vec2::new(62.0, 20.0), |ui| {
             ui.label(RichText::new(label).size(11.0).color(TEXT_MUTED));
         });
+        ui.spacing_mut().slider_width = (total_w - 62.0 - 52.0 - 16.0).max(90.0);
         changed = ui
             .add(
                 egui::Slider::new(val, range)

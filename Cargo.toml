@@ -1,6 +1,6 @@
 [package]
 name = "framecraft"
-version = "2.0.0"
+version = "2.0.1"
 edition = "2021"
 description = "FrameCraft - 纯 Rust 摄影边框、艺术水印与朋友圈防压缩工具"
 authors = ["ChenXZ"]

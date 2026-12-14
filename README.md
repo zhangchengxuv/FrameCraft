@@ -34,7 +34,7 @@
 ## 下载与构建
 
 ### 直接使用（Windows）
-前往 [GitHub Releases](https://github.com/zhangchengxuv/FrameCraft/releases) 下载 `FrameCraft-v2.0.0-Windows-x64.exe`，绿色单文件双击即用。
+前往 [GitHub Releases](https://github.com/zhangchengxuv/FrameCraft/releases) 下载 `FrameCraft-v2.0.1-Windows-x64.exe`，绿色单文件双击即用。
 
 ### 源码构建（Rust 1.80+）
 ```bash
