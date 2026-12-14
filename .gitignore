@@ -1,16 +1,8 @@
-# Dependencies
-node_modules/
+# Rust 编译产物
+/target/
+**/*.rs.bk
 
-# Build output
-dist/
-dist-ssr/
-release/
-*.tsbuildinfo
-
-# Local env & editor files
-.env
-.env.local
-.env.*.local
+# 编辑器与系统缓存
 .DS_Store
 Thumbs.db
 *.log

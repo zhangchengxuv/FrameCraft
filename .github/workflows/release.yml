@@ -1,4 +1,4 @@
-name: Build & Release FrameCraft Desktop App
+name: Build & Release FrameCraft (Pure Rust)
 
 on:
   push:
@@ -11,25 +11,35 @@ permissions:
 
 jobs:
   build-windows:
-    name: Build Windows Desktop App (.exe)
+    name: Build Native Windows Executable (.exe)
     runs-on: windows-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Cache Cargo registry & target
+        uses: Swatinem/rust-cache@v2
 
-      - name: Build web bundle & Windows packages (Installer + Portable)
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: npm run dist:win
+      - name: Run unit tests
+        run: cargo test --release
+
+      - name: Build release binary
+        run: cargo build --release
+
+      - name: Prepare release artifacts
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          if ([string]::IsNullOrWhiteSpace($tag) -or -not $tag.StartsWith("v")) {
+            $tag = "v2.0.0"
+          }
+          New-Item -ItemType Directory -Force -Path dist-release | Out-Null
+          $exeName = "FrameCraft-$tag-Windows-x64.exe"
+          Copy-Item "target/release/framecraft.exe" "dist-release/$exeName"
+          Compress-Archive -Path "dist-release/$exeName" -DestinationPath "dist-release/FrameCraft-$tag-Windows-x64-Portable.zip" -Force
 
       - name: Upload Windows Release Assets
         uses: softprops/action-gh-release@v2
@@ -38,17 +48,19 @@ jobs:
           generate_release_notes: true
           name: FrameCraft ${{ github.ref_name }}
           body: |
-            ## FrameCraft ${{ github.ref_name }} · 摄影边框 & 艺术水印双工作室
+            ## FrameCraft ${{ github.ref_name }} · 纯 Rust 原生摄影边框、水印与朋友圈防压缩工具
+
+            v2.0.0 使用 **100% 纯 Rust** 完全重写（移除 Electron 与全部前端框架），零依赖单文件可执行程序，体积大幅缩减，拖拽滑块与批量导出无卡顿。
 
             ### 下载说明
-            - **便携版 (`FrameCraft-*-Portable.exe`)**：绿色单文件，双击即用，无需安装。
-            - **安装版 (`FrameCraft-*-Setup.exe`)**：标准 Windows 安装包，自动创建桌面与开始菜单快捷方式。
+            - **`FrameCraft-*-Windows-x64.exe`**：绿色单文件，双击即用，无需安装。
+            - **`FrameCraft-*-Windows-x64-Portable.zip`**：同款单文件的压缩包版本。
 
-            ### 核心特性
-            - **双工作室独立架构**：顶栏一键切换「艺术边框」与「艺术水印」，支持纯水印（100% 保持原图尺寸）或边框+水印叠加。
-            - **22 套精选艺术边框 × 16 种结构**：含蔡司人文、尼康工坊、画廊实框、液态玻璃、色彩色卡、画报杂志、东方竖卷、旅行邮票、相机取景器、国家地理金框、暗房胶片、画内浮标等。
-            - **15 种手机大厂 / 摄影图库 / 艺术水印**：支持 Shot on、XMAGE、哈苏/徕卡色条、实况毛玻璃胶囊、500px/图虫、视觉中国防盗网、国家地理黄框、马格南档案、手写花体、中式朱砂闲章、东方竖排题款、胶片日期红戳等，智能局部反色。
-            - **官方原色矢量 Logo 库**：内置 16 枚官方矢量 SVG（尼康全系、ZEISS 蓝标/T*、vivo | ZEISS、徕卡、索尼、佳能、富士、哈苏、理光、Apple），100% 本地离线全分辨率无损处理。
+            ### 主要更新
+            - **100% 纯 Rust 原生实现**：基于 `eframe/egui` GPU 渲染、`tiny-skia` 矢量合成、`resvg` 矢量 Logo 光栅化、`fast_image_resize` SIMD 缩放、`rayon` 多核并行批量导出，后台异步预览队列自动跳过陈旧滑块帧。
+            - **微信朋友圈防压缩工作区**：内置「标准 1080 防压（短边 ≤ 1080px）」、「2:1 长图高像素（长边 ≤ 4524px）」与「横图黑边伪装 1:2.05 竖图」三种策略，结合 Lanczos3 缩放、轻度 USM 屏幕锐化与二分法 JPEG 体积精准控限，支持实时测算导出尺寸、体积与质量。
+            - **克制专业暗房界面**：中性哑光暗灰层级，去除冗余装饰与高饱和渐变，专注照片本身。
+            - **三大独立工作区**：边框（22 套预设 × 16 种结构）、水印（15 套手机大厂 / 摄影图库 / 艺术样式，支持纯水印无边框模式）与朋友圈防压，内置 16 枚官方原色矢量 Logo（默认官方原色标，深度适配 Nikon 与 vivo X200 Pro mini / ZEISS）。
           files: |
-            release/FrameCraft-*-Setup.exe
-            release/FrameCraft-*-Portable.exe
+            dist-release/FrameCraft-*-Windows-x64.exe
+            dist-release/FrameCraft-*-Windows-x64-Portable.zip
